@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10100f">
+  <title>Theo Trimz – Terminbuchung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{color-scheme:dark;--bg:#101827;--panel:#172235;--panel2:#202e43;--line:#34445c;--accent:#244c7a;--accent2:#35699e;--text:#f4f7fb;--muted:#aab7c8;--green:#26845a;--orange:#bd741c;--red:#b74646;--shadow:#0004}
+    body.light{color-scheme:light;--bg:#f4f6f9;--panel:#fff;--panel2:#eef2f7;--line:#d7dee8;--accent:#244c7a;--accent2:#35699e;--text:#182235;--muted:#66758a;--green:#238653;--orange:#b96b13;--red:#c33e3e;--shadow:#1c355014}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif;min-height:100vh;transition:background .2s,color .2s}
+    button,input,textarea,select{font:inherit}button{cursor:pointer}.wrap{max-width:1120px;margin:auto;padding:24px}
+    header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:12px 0 22px;gap:16px}
+    .brand{font-family:"DM Sans",sans-serif;font-size:22px;font-weight:800;letter-spacing:2px;color:var(--accent2)}.brand small{display:block;color:var(--accent2);font:10px "DM Sans";letter-spacing:4px;margin-top:4px}
+    .header-actions{display:flex;gap:8px;align-items:center}.admin-link,.ghost{background:transparent;border:1px solid var(--line);color:var(--text);padding:10px 15px;border-radius:7px}
+    .hero{text-align:center;padding:56px 12px 38px}.eyebrow{color:var(--accent2);letter-spacing:4px;font-size:11px;text-transform:uppercase}
+    h1,h2,h3{font-family:"Playfair Display",serif;font-weight:500}h1{font-size:clamp(38px,7vw,66px);margin:14px 0 10px}h1 span{color:var(--accent2)}.sub{color:var(--muted);margin:0}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:22px;box-shadow:0 8px 24px var(--shadow)}
+    .booking-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}.booking-step{display:flex;align-items:center;gap:9px;min-width:0;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:9px}.booking-step-number{flex:0 0 28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px}.booking-step strong{display:block;font-size:12px}.booking-step small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.booking-intro{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.5}.booking-layout{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+    h2{font-size:25px;margin:0}.month-nav{display:flex;align-items:center;gap:8px}.month-nav button{width:34px;height:34px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);color:var(--text)}
+    .month-label{min-width:150px;text-align:center;font-weight:600}.views{display:flex;gap:5px;background:#111;padding:4px;border-radius:7px}.views button{border:0;background:transparent;color:var(--muted);padding:7px 10px;border-radius:5px;font-size:12px}.views button.active{background:var(--accent);color:white}
+    .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.weekday{text-align:center;color:var(--muted);font-size:11px;padding:8px 0}.day{border:1px solid transparent;background:var(--panel2);color:var(--text);border-radius:7px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.day:hover:not(:disabled){border-color:var(--accent2)}.day.selected{background:var(--accent);color:white}.day:disabled{opacity:.25;cursor:not-allowed}.day .dot{display:none}
+    .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:17px}.legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}.free{background:var(--green)}.pending{background:var(--orange)}.taken{background:#858078}
+    .selected-date{color:var(--accent2);font-size:12px;letter-spacing:1px;text-transform:uppercase;margin:0 0 14px}.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:420px;overflow:auto}.slot{padding:12px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:7px}.slot:hover:not(:disabled){border-color:var(--accent2);color:var(--accent2)}.slot.pending-slot{color:var(--orange);border-color:var(--orange);background:#6b451c}.slot.taken-slot{color:#888;background:#542c31;text-decoration:line-through}.slot:disabled{cursor:not-allowed}.day.vacation{ text-decoration:line-through; text-decoration-color:var(--red); text-decoration-thickness:2px; border-color:#75413c}.day.taken-day{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--muted);opacity:.45}.vacation-note{color:#e2a29a}.sortbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.sortbar select{background:var(--bg);color:var(--text);border:1px solid var(--line);padding:9px;border-radius:6px}.week-planner{overflow:auto}.week-grid{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));min-width:860px;border-top:1px solid var(--line);border-left:1px solid var(--line)}.week-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:48px;padding:8px;font-size:11px}.week-head{background:var(--panel2);position:sticky;top:0;z-index:1;font-weight:700}.week-time{display:none}.week-event{background:color-mix(in srgb,var(--panel2) 72%,transparent);border:2px solid var(--line);border-radius:5px;padding:7px;margin:3px 0;color:var(--text);font-size:11px}.week-event.appointment-event{background:color-mix(in srgb,#26845a 18%,transparent);border:3px solid #26845a}.week-event.pending-event{background:color-mix(in srgb,#bd741c 14%,transparent);border:3px solid #bd741c}.week-event.free-event{background:color-mix(in srgb,#35699e 13%,transparent);border:3px solid #35699e}.week-event.closed-event,.week-event.block-event{background:color-mix(in srgb,#858b94 15%,transparent);border:3px solid #858b94}body:not(.light) .week-event.free-event{background:color-mix(in srgb,#d5d9df 10%,transparent);border-color:#c5cbd4}.week-event small{display:block;color:inherit;opacity:.88;margin-top:4px}
+    .empty{color:var(--muted);font-size:13px;line-height:1.6;padding:18px 0}.primary{background:var(--accent);color:white;border:0;padding:12px 18px;border-radius:7px;font-weight:700}.primary:hover{background:var(--accent2)}.wide{width:100%}
+    .modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal.show{display:flex}.modal-card{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px}.modal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.close{background:transparent;border:0;color:var(--muted);font-size:24px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:12px 0}.field.full{grid-column:1/-1}.field label{font-size:12px;color:var(--muted)}.field input,.field textarea,.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:12px;outline:none}.field input:focus,.field textarea:focus{border-color:var(--accent2)}textarea{min-height:85px;resize:vertical}.fine{font-size:11px;color:var(--muted);line-height:1.5}.notice{padding:12px;border-radius:7px;background:var(--panel2);color:var(--muted);font-size:13px;margin:12px 0}.notice.error{color:#f0aaa0;border:1px solid #75413c}.notice.success{color:#b6d2bd;border:1px solid #42644b}
+    .admin{display:none}.admin.show{display:block}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.stack{display:flex;flex-direction:column;gap:10px}.item{padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:8px}.item-top{display:flex;justify-content:space-between;gap:12px}.item p{margin:5px 0;color:var(--muted);font-size:12px}.status-pill{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}.status-accepted{background:#176b3a;color:#fff}.status-pending{background:#fff;color:#222;border:1px solid #bbb}.status-rejected{background:#a92d35;color:#fff}.customer-name{font-size:17px;font-weight:800;display:block}.customer-username{font-size:12px;color:var(--muted);display:block;margin-top:3px}.customer-search{max-width:420px}.customer-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .loyalty-card{position:relative;display:block;width:100%;margin:18px 0;padding:18px 18px 16px;text-align:center;background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:13px;color:var(--text);box-shadow:0 6px 18px var(--shadow);transition:none;cursor:default}
+    .loyalty-card h3{margin:0 0 5px;font-size:21px}.loyalty-card .loyalty-sub{margin:0 auto 15px;max-width:440px;color:var(--muted);font-size:12px;line-height:1.5}
+    .loyalty-dots{display:grid;grid-template-columns:repeat(3,52px);justify-content:center;gap:10px 18px;margin:0 auto 12px}
+    .loyalty-dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:var(--bg);color:var(--muted);font-weight:800;font-size:15px}
+    .loyalty-dot.filled{background:var(--accent);border-color:var(--accent2);color:#fff;box-shadow:inset 0 0 0 3px #ffffff18}
+    .loyalty-free{width:62px;height:62px;margin:0 auto 9px;border-radius:50%;display:grid;place-items:center;border:2px dashed var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,var(--panel));font-size:10px;font-weight:800;line-height:1.15;color:var(--text)}
+    .loyalty-free.unlocked{background:var(--green);border:2px solid #68b98a;color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 18%,transparent)}
+    .loyalty-caption{font-size:12px;font-weight:700;color:var(--accent2)}.loyalty-progress{font-size:11px;color:var(--muted);margin-top:5px}
+    .free-visit-pill{display:inline-block;margin-left:6px;padding:3px 8px;border-radius:999px;background:#7650a8;color:#fff;font-size:10px;font-weight:800;vertical-align:middle}
+    .week-event.free-appointment-event{background:color-mix(in srgb,#8a59bd 19%,transparent);border:3px solid #9a6bc7}
+    .attendance-note{font-size:11px;color:var(--muted);margin-top:6px}
+    .danger-button{background:#7d252b!important;border-color:#a9444b!important;color:#fff!important}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{padding:8px 11px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px}.actions .accept{border-color:#55745d;color:#b7d4bd}.actions .reject{border-color:#75413c;color:#e2a29a}.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.admin-tabs button{padding:9px 13px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:6px}.admin-tabs button.active{color:#fff;background:var(--accent);border-color:var(--accent2)}
+    footer{text-align:center;color:#777168;font-size:11px;padding:35px 0 15px} .hidden{display:none!important}@media(max-width:760px){.booking-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.booking-step{padding:9px}.booking-step strong{font-size:11px}}
+    .week-grid.one-day{grid-template-columns:minmax(0,1fr);min-width:0}.week-day{min-width:0}.today-btn{width:auto!important;height:auto!important;padding:7px 10px!important;font-size:12px}@media(max-width:760px){.wrap{padding:16px}.booking-layout,.admin-grid{grid-template-columns:1fr}.hero{padding:42px 8px 28px}.panel{padding:17px}.month-label{min-width:115px;font-size:13px}.day{min-height:42px;font-size:13px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.brand{font-size:22px}.header-actions{gap:5px}.header-actions button{padding:8px 10px}.week-grid{min-width:0;grid-template-columns:1fr}.week-grid:not(.one-day) .week-day{border-bottom:5px solid var(--bg)}}
+
+    /* Mobile-first usability refinements */
+    .password-wrap{position:relative;display:flex;align-items:center;width:100%}
+    .password-wrap input{padding-right:76px!important}
+    .password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);padding:6px 9px;font-size:12px;min-height:34px}
+    @media(max-width:760px){
+      .wrap{padding:12px;}
+      header{align-items:flex-start;flex-wrap:wrap;padding:10px 0 14px;gap:10px}
+      .brand{font-size:20px;letter-spacing:1.5px}
+      .header-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+      .header-actions button{width:100%;min-height:42px;padding:9px 7px;font-size:12px}
+      .hero{padding:28px 5px 20px}
+      h1{font-size:clamp(32px,10vw,46px)}
+      .booking-intro{font-size:13px;line-height:1.55}
+      .booking-steps{grid-template-columns:1fr 1fr;gap:6px}
+      .booking-step{min-height:58px;gap:7px;padding:8px}
+      .booking-step-number{flex-basis:25px;height:25px}
+      .booking-step small{font-size:10px;line-height:1.3}
+      .booking-layout{gap:12px}
+      .panel{padding:14px;border-radius:11px}
+      .panel-head{align-items:flex-start;flex-wrap:wrap;margin-bottom:12px}
+      h2{font-size:21px}
+      .month-nav{width:100%;justify-content:space-between;gap:5px}
+      .month-label{flex:1;min-width:0;font-size:12px}
+      .calendar{gap:4px}
+      .weekday{font-size:10px;padding:5px 0}
+      .day{min-height:40px;border-radius:6px;font-size:12px}
+      .slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:none}
+      .slot{min-height:43px;padding:10px 5px;font-size:13px}
+      .modal{padding:8px;align-items:flex-end}
+      .modal-card{width:100%;max-height:92dvh;padding:17px;border-radius:14px 14px 8px 8px}
+      .field{margin:10px 0}
+      .field input,.field textarea,.field select{min-height:44px;font-size:16px}
+      .primary{min-height:46px}
+      .admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+      .admin-tabs button{min-height:42px;padding:8px 6px;font-size:12px}
+      .actions{gap:6px}
+      .actions button{min-height:40px;padding:9px 10px}
+      .item{padding:11px}
+      .item-top{flex-direction:column;gap:5px}
+      .customer-detail-grid{grid-template-columns:1fr 1fr}
+      .loyalty-card{padding:15px 10px;margin:12px 0}
+      .loyalty-dots{grid-template-columns:repeat(3,46px);gap:8px 12px}
+      .loyalty-dot{width:46px;height:46px}
+      .sortbar{align-items:stretch}
+      .sortbar>*{max-width:100%}
+      .week-planner{overflow-x:auto}
+      .week-grid:not(.one-day){min-width:0}
+      footer{padding:25px 0 12px}
+    }
+    @media(max-width:380px){
+      .booking-steps{grid-template-columns:1fr}
+      .customer-detail-grid{grid-template-columns:1fr}
+      .loyalty-dots{gap:7px 9px}
+    }
+
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Theo Trimz</div>
+    <div class="header-actions"><button class="ghost" id="themeToggle" type="button" aria-label="Hell-/Dunkelmodus wechseln">☀ / ☾</button><button class="ghost" id="accountOpen">Kundenkonto</button><button class="ghost hidden" id="myBookingsOpen">Meine Termine</button><button class="admin-link" id="adminOpen">Admin Login</button></div>
+  </header>
+
+  <main id="publicPage">
+    <p class="booking-intro">So funktioniert die Terminanfrage: Wähle zuerst einen freien Tag und eine Uhrzeit. Danach gibst du deine Daten ein und sendest deine Anfrage. Der Termin ist erst nach der Bestätigung durch den Friseur fest vereinbart.</p>
+    <div class="booking-steps" aria-label="Ablauf der Terminanfrage">
+      <div class="booking-step"><span class="booking-step-number">1</span><span><strong>Tag auswählen</strong><small>Freien Tag im Kalender wählen</small></span></div>
+      <div class="booking-step"><span class="booking-step-number">2</span><span><strong>Uhrzeit auswählen</strong><small>Freie Zeit anklicken</small></span></div>
+      <div class="booking-step"><span class="booking-step-number">3</span><span><strong>Daten eingeben</strong><small>Kontaktdaten ergänzen</small></span></div>
+      <div class="booking-step"><span class="booking-step-number">4</span><span><strong>Anfrage senden</strong><small>Auf Rückmeldung warten</small></span></div>
+    </div>
+    <section class="booking-layout">
+      <div class="panel">
+        <div class="panel-head"><h2>1. Tag auswählen</h2><div class="views"><button class="active" data-view="month">Monat</button><button data-view="week">Woche</button></div></div>
+        <div class="month-nav"><button class="ghost today-btn" id="calendarToday" type="button">Heute</button><button id="prevMonth" aria-label="Zurück">‹</button><div class="month-label" id="monthLabel"></div><button id="nextMonth" aria-label="Weiter">›</button></div>
+        <div id="calendar" class="calendar" style="margin-top:14px"></div>
+
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>2. Uhrzeit auswählen</h2></div>
+        <p class="selected-date" id="selectedDateLabel">Bitte einen Tag auswählen</p>
+        <div id="slots" class="slots"><div class="empty">Wähle im Kalender einen Tag aus, um verfügbare Uhrzeiten zu sehen.</div></div>
+        <div class="notice">Jeder Termin dauert 45 Minuten. Eine Anfrage ist erst nach Bestätigung durch den Friseur verbindlich.</div>
+      </div>
+    </section>
+  </main>
+
+  <section id="customerArea" class="hidden">
+    <div class="hero"><div class="eyebrow">KUNDENBEREICH</div><h1>MEINE <span>TERMINE.</span></h1><p class="sub" id="customerGreeting"></p></div>
+    <div id="customerLoyaltyCard"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Meine Terminanfragen</h2><div class="actions"><button class="ghost" id="backToBooking" type="button">Zur Buchung</button><button class="ghost" id="refreshMyBookings" type="button">Aktualisieren</button><button class="ghost" id="customerLogout" type="button">Abmelden</button><button class="ghost danger-button" id="customerDelete" type="button">Konto löschen</button></div></div>
+      <div id="customerBookings" class="stack"><div class="empty">Termine werden geladen …</div></div>
+    </div>
+  </section>
+
+  <main id="adminPage" class="admin">
+    <section class="hero"><div class="eyebrow">INTERNER BEREICH</div><h1>ADMIN <span>DASHBOARD.</span></h1><p class="sub">Verwalte Anfragen, Termine und deine Verfügbarkeit.</p></section>
+    <div class="panel">
+      <div class="panel-head"><h2>Übersicht</h2><button class="ghost" id="logout">Abmelden</button></div>
+      <div class="admin-tabs"><button class="active" data-tab="requests">Anfragen</button><button data-tab="appointments">Termine</button><button data-tab="customers">Kunden</button><button data-tab="weekplan">Wochenplan</button><button data-tab="hours">Öffnungszeiten</button><button data-tab="blocks">Sperrzeiten / Urlaub</button></div>
+      <div id="adminContent"></div>
+    </div>
+  </main>
+  <footer>Theo Trimz</footer>
+</div>
+
+<div class="modal" id="bookingModal"><div class="modal-card">
+  <div class="modal-top"><h2>3. Deine Daten eingeben</h2><button class="close" data-close="bookingModal">×</button></div>
+  <p class="sub" id="bookingSummary"></p>
+  <form id="bookingForm">
+    <div class="form-grid">
+      <div class="field"><label for="firstName">Vorname *</label><input id="firstName" maxlength="60" required autocomplete="given-name"></div>
+      <div class="field"><label for="lastName">Nachname *</label><input id="lastName" maxlength="60" required autocomplete="family-name"></div>
+      <div class="field full"><label for="haircut">Gewünschter Haarschnitt *</label><input id="haircut" maxlength="120" required ></div>
+      <div class="field full"><label for="note">Notiz (optional)</label><textarea id="note" maxlength="500" placeholder="Gibt es etwas, das wir wissen sollten?"></textarea></div>
+    </div>
+    <p class="fine">Mit dem Absenden werden dein Name und deine Terminanfrage an den Friseur übermittelt. Du erhältst so früh wie möglich eine Rückmeldung, ob dein Wunschtermin bestätigt oder abgelehnt wird. Erst nach der Bestätigung ist der Termin fest vereinbart.</p>
+    <div id="bookingMessage"></div><button class="primary wide" type="submit">4. Terminanfrage senden</button>
+  </form>
+</div></div>
+
+<div class="modal" id="accountModal"><div class="modal-card">
+  <div class="modal-top"><h2>Kundenkonto</h2><button class="close" data-close="accountModal">×</button></div>
+  <div class="admin-tabs"><button type="button" class="active" data-account-tab="signin">Anmelden</button><button type="button" data-account-tab="signup">Registrieren</button></div>
+  <form id="customerLoginForm">
+    <div class="field"><label for="customerLoginEmail">Benutzername</label><input id="customerLoginEmail" type="text" required autocomplete="username" minlength="3" maxlength="254" placeholder="Benutzername oder bisherige E-Mail"></div>
+    <div class="field"><label for="customerLoginPassword">Passwort</label><input id="customerLoginPassword" type="password" required autocomplete="current-password"></div>
+    <div id="customerLoginMessage"></div><button class="primary wide" type="submit">Anmelden</button>
+  </form>
+  <form id="customerSignupForm" class="hidden">
+    <div class="form-grid">
+      <div class="field"><label for="customerFirstName">Vorname *</label><input id="customerFirstName" maxlength="60" required autocomplete="given-name"></div>
+      <div class="field"><label for="customerLastName">Nachname *</label><input id="customerLastName" maxlength="60" required autocomplete="family-name"></div>
+      <div class="field full"><label for="customerSignupUsername">Benutzername *</label><input id="customerSignupUsername" type="text" minlength="3" maxlength="24" pattern="[A-Za-z0-9]+([._-][A-Za-z0-9]+)*" required autocomplete="username" placeholder="z. B. theo_23"><p class="fine">3–24 Zeichen: Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich.</p></div>
+      <div class="field full"><label for="customerSignupPassword">Passwort (mindestens 8 Zeichen) *</label><input id="customerSignupPassword" type="password" minlength="8" required autocomplete="new-password"></div>
+    </div>
+    <div id="customerSignupMessage"></div><button class="primary wide" type="submit">Konto erstellen</button>
+  </form>
+  <p class="fine">Deine Buchungen und ihr Status sind nach der Anmeldung direkt in deinem Profil sichtbar. Du benötigst keine E-Mail-Adresse.</p>
+</div></div>
+
+<div class="modal" id="loginModal"><div class="modal-card">
+  <div class="modal-top"><h2>Admin Login</h2><button class="close" data-close="loginModal">×</button></div>
+  <form id="loginForm"><div class="field"><label for="loginEmail">E-Mail</label><input id="loginEmail" type="email" required autocomplete="username"></div><div class="field"><label for="loginPassword">Passwort</label><input id="loginPassword" type="password" required autocomplete="current-password"></div><div id="loginMessage"></div><button class="primary wide" type="submit">Anmelden</button></form>
+  <p class="fine">Admin-Konten werden vom Betreiber eingerichtet. Eine öffentliche Registrierung gibt es nicht.</p>
+</div></div>
+
+<div class="modal" id="customerDetailsModal"><div class="modal-card">
+  <div class="modal-top"><h2 id="customerDetailsTitle">Kundendetails</h2><button class="close" data-close="customerDetailsModal">×</button></div>
+  <div id="customerDetailsContent"></div>
+</div></div>
+
+<script>
+(() => {
+  // 1) Supabase project settings hier eintragen (nach dem SQL-Setup).
+  const SUPABASE_URL = "https://zzsmnhkkttqikurbgbke.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_cvKlE4GvwcWF6AQVxpYPGg_no1knbel";
+  const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
+  const db = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+  const $ = id => document.getElementById(id);
+  // Add accessible show/hide controls to every password field, including dynamically rendered forms.
+  function enhancePasswordFields(root=document){
+    root.querySelectorAll('input[type="password"]').forEach(input=>{
+      if(input.dataset.visibilityReady==="true") return;
+      input.dataset.visibilityReady="true";
+      const wrap=document.createElement("div");wrap.className="password-wrap";
+      input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+      const toggle=document.createElement("button");toggle.type="button";toggle.className="password-toggle";toggle.textContent="Anzeigen";
+      toggle.setAttribute("aria-label","Passwort anzeigen");toggle.setAttribute("aria-pressed","false");
+      toggle.addEventListener("click",()=>{const show=input.type==="password";input.type=show?"text":"password";toggle.textContent=show?"Verbergen":"Anzeigen";toggle.setAttribute("aria-label",show?"Passwort verbergen":"Passwort anzeigen");toggle.setAttribute("aria-pressed",String(show));});
+      wrap.appendChild(toggle);
+    });
+  }
+  enhancePasswordFields();
+  const passwordObserver=new MutationObserver(()=>enhancePasswordFields());
+  passwordObserver.observe(document.body,{childList:true,subtree:true});
+  const today = new Date(); today.setHours(0,0,0,0);
+  document.body.classList.toggle("light",localStorage.getItem("theotrimz-theme")==="light");
+  $("themeToggle").onclick=()=>{document.body.classList.toggle("light");localStorage.setItem("theotrimz-theme",document.body.classList.contains("light")?"light":"dark");};
+  let customerProfile = null;
+  let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+  let selected = new Date(today);
+  let view = "month", occupied = [], hours = [], dailyHours = [], blocks = [], currentUser = null, adminTab = "requests", chosenSlot = null, planOffset = 0, planMode = "week", planSelected = new Date(today);
+  const fmt = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  let scheduleDateValue = fmt(selected);
+  const parseDate = s => {const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+  const addDays = (d,n) => {const x=new Date(d);x.setDate(x.getDate()+n);return x};
+  const dateLabel = d => d.toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+  const timeLabel = s => s.slice(0,5);
+  const showModal = id => $(id).classList.add("show");
+  const hideModal = id => $(id).classList.remove("show");
+  const msg = (id,text,type="") => {$(id).innerHTML=text ? `<div class="notice ${type}">${escapeHtml(text)}</div>` : "";};
+  const escapeHtml = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const ensureDb = () => {if(!db) throw new Error("Bitte zuerst Supabase-URL und anon key in der index.html eintragen und das SQL-Skript ausführen.");};
+  async function loadPublic(){
+    if(!db){
+      hours=[0,1,2,3,4,5,6].flatMap(weekday=>weekday>=1&&weekday<=6?[{weekday,open_time:"09:00",close_time:weekday===6?"14:00":"18:00"}]:[]);dailyHours=[];window.publicDailyOverrides=new Set();
+      renderCalendar();renderSlots();return;
+    }
+    const from=fmt(new Date(today.getFullYear(),today.getMonth()-1,1)), to=fmt(new Date(today.getFullYear(),today.getMonth()+3,0));
+    const [b,w,d,o]=await Promise.all([
+      db.rpc("public_booking_availability",{p_from:from,p_to:to}),
+      db.from("weekly_opening_windows").select("*"),
+      db.from("daily_opening_windows").select("*").gte("work_date",from).lte("work_date",to),
+      db.from("daily_schedule_overrides").select("work_date").gte("work_date",from).lte("work_date",to)
+    ]);
+    if(b.error||w.error||d.error||o.error){console.error(b.error||w.error||d.error||o.error);return;}
+    occupied=b.data||[];hours=w.data||[];dailyHours=d.data||[];window.publicDailyOverrides=new Set((o.data||[]).map(x=>x.work_date));blocks=[];renderCalendar();renderSlots();
+  }
+  function getHours(day){const date=fmt(day);const hasOverride=window.publicDailyOverrides?.has(date);return hasOverride?dailyHours.filter(x=>x.work_date===date):hours.filter(x=>x.weekday===day.getDay());}
+  function blockFor(start,end){return occupied.find(b=>["blocked","vacation"].includes(b.status)&&new Date(start)<new Date(b.end_at)&&new Date(end)>new Date(b.start_at));}
+  function statusFor(day){
+    const date=fmt(day), windows=getHours(day);
+    if(occupied.some(b=>b.status==="vacation"&&fmt(new Date(b.start_at))<=date&&fmt(new Date(b.end_at))>date)) return "vacation";
+    if(day<today || !windows.length) return "closed";
+    const slots=makeSlots(day);
+    if(slots.some(slot=>slot.status==="free")) return "free";
+    if(slots.some(slot=>slot.status==="pending"||slot.status==="confirmed")) return "taken";
+    return "closed";
+  }
+  function renderCalendar(){
+    const labelDate=view==="week"?selected:cursor;$("monthLabel").textContent=labelDate.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+    const cal=$("calendar");cal.innerHTML="";
+    ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(x=>{const e=document.createElement("div");e.className="weekday";e.textContent=x;cal.append(e);});
+    let start;
+    if(view==="month"){const first=new Date(cursor.getFullYear(),cursor.getMonth(),1);start=addDays(first,-((first.getDay()+6)%7));}
+    else {start=addDays(selected,-((selected.getDay()+6)%7));}
+    const count=view==="month"?42:7;
+    for(let i=0;i<count;i++){const d=addDays(start,i), key=fmt(d), status=statusFor(d), btn=document.createElement("button");btn.className="day"+(key===fmt(selected)?" selected":"")+(status==="vacation"||status==="closed"?" vacation":"")+(status==="taken"?" taken-day":"");btn.disabled=status==="closed"||status==="taken"||status==="vacation";btn.innerHTML=`<span>${d.getDate()}</span>`;btn.title=status==="vacation"?"Der Friseur ist im Urlaub":status==="taken"?"Ausgebucht":status==="closed"?"Geschlossen":"Verfügbare Zeiten ansehen";if(view==="month"&&d.getMonth()!==cursor.getMonth())btn.style.opacity=".35";btn.addEventListener("click",()=>{selected=d;cursor=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar();renderSlots();});cal.append(btn);}
+  }
+  function makeSlots(day){
+    const windows=getHours(day);if(!windows.length)return [];
+    const dayStart=new Date(day),dayEnd=addDays(dayStart,1);
+    // Nur echte Kundenanfragen und bestätigte Termine werden als belegt angezeigt.
+    // Sperrzeiten und Urlaub werden weiter unten übersprungen und erscheinen nicht als Zeitbutton.
+    const busy=occupied.filter(x=>new Date(x.start_at)<dayEnd&&new Date(x.end_at)>dayStart&&["pending","confirmed"].includes(x.status)).map(x=>({start:new Date(x.start_at),end:new Date(x.end_at),status:x.status})).filter(x=>x.end>new Date());
+    // Zusammenhängende belegte Kundenzeiten als einen einzigen Zeitraum anzeigen.
+    busy.sort((a,b)=>a.start-b.start);const merged=[];
+    busy.forEach(x=>{const last=merged[merged.length-1];if(last&&x.start<=last.end){if(x.end>last.end)last.end=x.end;if(x.status==="confirmed")last.status="confirmed";}else merged.push({...x});});
+    const out=[...merged];
+    windows.forEach(w=>{const [sh,sm]=w.open_time.split(":").map(Number),[eh,em]=w.close_time.split(":").map(Number);for(let t=sh*60+sm;t+45<=eh*60+em;t+=15){const a=new Date(day);a.setHours(Math.floor(t/60),t%60,0,0);const b=new Date(a.getTime()+45*60000);if(a<=new Date()||blockFor(a,b))continue;const match=busy.find(x=>x.start<b&&x.end>a);if(!match)out.push({start:a,end:b,status:"free"});}});
+    return out.sort((a,b)=>a.start-b.start);
+  }
+  function renderSlots(){
+    $("selectedDateLabel").textContent=dateLabel(selected);
+    const el=$("slots");el.innerHTML="";
+    const slots=makeSlots(selected);
+    // Wenn ein Zeitraum gesperrt ist oder Urlaub eingetragen wurde, bleibt er einfach unsichtbar.
+    if(!slots.length)return;
+    slots.forEach(s=>{const b=document.createElement("button");b.className="slot"+(s.status!=="free"?" taken-slot":"");b.textContent=`${s.start.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} – ${s.end.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}${s.status==="free"?"":" · Besetzt"}`;b.disabled=s.status!=="free";if(s.status==="free")b.addEventListener("click",()=>openBooking(s));el.append(b);});
+  }
+  function openBooking(slot){if(!currentUser||!customerProfile){msg("bookingMessage","Bitte melde dich zuerst mit deinem Kundenkonto an.","error");showModal("accountModal");return;}chosenSlot=slot;$("bookingSummary").textContent=`${dateLabel(slot.start)} · ${slot.start.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} bis ${slot.end.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}`;msg("bookingMessage","");$("bookingForm").reset();$("firstName").value=customerProfile.first_name;$("lastName").value=customerProfile.last_name;$("firstName").readOnly=true;$("lastName").readOnly=true;showModal("bookingModal");}
+  $("bookingForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureDb();if(!chosenSlot)throw new Error("Bitte wähle zuerst eine Uhrzeit.");const payload={p_note:$("note").value.trim(),p_haircut:$("haircut").value.trim(),p_start_at:chosenSlot.start.toISOString()};const {data,error}=await db.rpc("request_booking",payload);if(error)throw error;msg("bookingMessage","Deine Anfrage wurde gesendet. Der Friseur muss sie noch bestätigen.","success");$("bookingForm").querySelector("button[type=submit]").disabled=true;await loadPublic();await loadCustomerBookings();}catch(err){msg("bookingMessage",err.message||"Die Anfrage konnte nicht gesendet werden.","error");}});
+  $("bookingForm").addEventListener("reset",()=>{$("bookingForm").querySelector("button[type=submit]").disabled=false;});
+  $("calendarToday").onclick=()=>{const n=new Date();n.setHours(0,0,0,0);selected=new Date(n);cursor=new Date(n.getFullYear(),n.getMonth(),1);renderCalendar();renderSlots();};
+  $("prevMonth").onclick=()=>{if(view==="week"){selected=addDays(selected,-7);cursor=new Date(selected.getFullYear(),selected.getMonth(),1);}else cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);renderCalendar();renderSlots();};
+  $("nextMonth").onclick=()=>{if(view==="week"){selected=addDays(selected,7);cursor=new Date(selected.getFullYear(),selected.getMonth(),1);}else cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);renderCalendar();renderSlots();};
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));renderCalendar();});
+  $("accountOpen").onclick=()=>{msg("customerLoginMessage","");msg("customerSignupMessage","");showModal("accountModal");};
+  document.querySelectorAll("[data-account-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-account-tab]").forEach(x=>x.classList.toggle("active",x===b));$("customerLoginForm").classList.toggle("hidden",b.dataset.accountTab!=="signin");$("customerSignupForm").classList.toggle("hidden",b.dataset.accountTab!=="signup");});
+  const customerAuthEmail = value => {const v=value.trim().toLowerCase();return v.includes("@")?v:`${v}@theotrimz.invalid`;};
+  $("customerLoginForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureDb();const login=$("customerLoginEmail").value.trim();const {data,error}=await db.auth.signInWithPassword({email:customerAuthEmail(login),password:$("customerLoginPassword").value});if(error)throw error;currentUser=data.user;await routeAuthenticated();hideModal("accountModal");}catch(err){msg("customerLoginMessage",err.message||"Anmeldung fehlgeschlagen.","error");}});
+  $("customerSignupForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureDb();const first=$("customerFirstName").value.trim(),last=$("customerLastName").value.trim(),username=$("customerSignupUsername").value.trim().toLowerCase(),password=$("customerSignupPassword").value;if(first.length<1||last.length<1)throw new Error("Bitte Vor- und Nachnamen eingeben.");if(!/^[a-z0-9]+([._-][a-z0-9]+)*$/.test(username))throw new Error("Der Benutzername muss 3–24 Zeichen lang sein und darf nur Buchstaben, Zahlen, Punkt, Unterstrich und Bindestrich enthalten.");const email=customerAuthEmail(username);const {data,error}=await db.auth.signUp({email,password,options:{data:{first_name:first,last_name:last,username,account_type:"customer"}}});if(error)throw error;if(!data.session){msg("customerSignupMessage","Konto angelegt. Bitte prüfe, ob in Supabase unter Authentication → Providers → Email die Option Confirm email ausgeschaltet ist.","error");return;}currentUser=data.user;await routeAuthenticated();hideModal("accountModal");}catch(err){msg("customerSignupMessage",err.message||"Registrierung fehlgeschlagen.","error");}});
+  $("customerDelete").onclick=async()=>{if(!confirm("Möchtest du dein Kundenkonto wirklich löschen? Deine bisherigen Buchungen bleiben für den Admin in der Terminübersicht erhalten."))return;try{const {error}=await db.rpc("delete_customer_account",{p_user_id:null});if(error)throw error;await db.auth.signOut();currentUser=null;customerProfile=null;$("customerArea").classList.add("hidden");$("publicPage").classList.remove("hidden");$("accountOpen").classList.remove("hidden");$("adminOpen").classList.remove("hidden");$("myBookingsOpen").classList.add("hidden");alert("Dein Kundenkonto wurde gelöscht.");}catch(err){alert(err.message||"Das Konto konnte nicht gelöscht werden.");}};
+  $("refreshMyBookings").onclick=loadCustomerBookings;$("backToBooking").onclick=()=>{$("customerArea").classList.add("hidden");$("publicPage").classList.remove("hidden");};
+  $("customerLogout").onclick=async()=>{await db.auth.signOut();currentUser=null;customerProfile=null;$("customerArea").classList.add("hidden");$("publicPage").classList.remove("hidden");$("accountOpen").classList.remove("hidden");$("adminOpen").classList.remove("hidden");$("myBookingsOpen").classList.add("hidden");};
+  $("myBookingsOpen").onclick=()=>{ $("publicPage").classList.add("hidden");$("customerArea").classList.remove("hidden");loadCustomerBookings(); };
+  $("adminOpen").onclick=()=>{msg("loginMessage","");showModal("loginModal");};
+  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hideModal(b.dataset.close));
+  document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show");}));
+  $("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{ensureDb();const {data,error}=await db.auth.signInWithPassword({email:$("loginEmail").value,password:$("loginPassword").value});if(error)throw error;currentUser=data.user;hideModal("loginModal");await showAdmin();}catch(err){msg("loginMessage",err.message||"Login fehlgeschlagen.","error");}});
+  $("logout").onclick=async()=>{await db.auth.signOut();currentUser=null;customerProfile=null;$("adminPage").classList.remove("show");$("publicPage").classList.remove("hidden");$("adminOpen").classList.remove("hidden");$("accountOpen").classList.remove("hidden");loadPublic();};
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));renderAdminTab();});
+  async function showAdmin(){const {data,error}=await db.from("admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();if(error||!data){msg("loginMessage","Dieses Konto hat keine Admin-Berechtigung.","error");return false;}$("publicPage").classList.add("hidden");$("customerArea").classList.add("hidden");$("adminPage").classList.add("show");$("adminOpen").classList.add("hidden");$("accountOpen").classList.add("hidden");$("myBookingsOpen").classList.add("hidden");await loadAdmin();return true;}
+  async function routeAuthenticated(){const {data:admin}=await db.from("admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();if(admin){await showAdmin();return;}const {data,error}=await db.from("customer_profiles").select("user_id,first_name,last_name,username,loyalty_visits").eq("user_id",currentUser.id).single();if(error)throw error;customerProfile=data;$("customerGreeting").textContent=`Angemeldet als ${data.first_name} ${data.last_name} · @${data.username}`;$("accountOpen").classList.add("hidden");$("myBookingsOpen").classList.remove("hidden");$("adminPage").classList.remove("show");$("publicPage").classList.add("hidden");$("customerArea").classList.remove("hidden");await loadCustomerBookings();}
+  function loyaltyCardMarkup(progress,interactive=false){
+    const count=Math.max(0,Math.min(6,Number(progress)||0)),unlocked=count>=6;
+    return `<div class="loyalty-card${interactive?" admin-loyalty-card":""}">
+      <h3>Deine Treuekarte</h3>
+      <p class="loyalty-sub">Für jeden besuchten regulären Termin füllt sich ein Kreis. Nach 6 Besuchen ist dein nächster Termin gratis. Nach dem besuchten Gratis-Termin beginnt die Karte wieder von vorne.</p>
+      <div class="loyalty-dots">${Array.from({length:6},(_,i)=>`<span class="loyalty-dot ${i<count?"filled":""}">${i<count?"✓":i+1}</span>`).join("")}</div>
+      <div class="loyalty-free ${unlocked?"unlocked":""}">${unlocked?"GRATIS<br>FREI":"7.<br>GRATIS"}</div>
+      <div class="loyalty-caption">${unlocked?"Dein Gratis-Termin ist freigeschaltet!":`${6-count} ${6-count===1?"Besuch":"Besuche"} bis zum Gratis-Termin`}</div>
+      <div class="loyalty-progress">${count} von 6 besuchten Terminen</div>
+    </div>`;
+  }
+  async function loadCustomerBookings(){
+    if(!currentUser)return;
+    const cutoff=new Date(Date.now()-14*24*60*60*1000).toISOString();
+    const [bookings,profile]=await Promise.all([
+      db.from("bookings").select("id,first_name,last_name,haircut,note,start_at,end_at,status,created_at,rejected_at,is_free_visit,attended").eq("customer_id",currentUser.id).or(`status.neq.rejected,rejected_at.gte.${cutoff}`).order("start_at",{ascending:false}),
+      db.from("customer_profiles").select("loyalty_visits").eq("user_id",currentUser.id).single()
+    ]);
+    const root=$("customerBookings");
+    if(bookings.error||profile.error){root.innerHTML=`<div class="notice error">${escapeHtml((bookings.error||profile.error).message)}</div>`;return;}
+    customerProfile.loyalty_visits=profile.data.loyalty_visits;
+    $("customerLoyaltyCard").innerHTML=loyaltyCardMarkup(profile.data.loyalty_visits);
+    const labels={pending:"Ausstehend",confirmed:"Angenommen",rejected:"Abgelehnt",cancelled:"Storniert"};
+    const cls={pending:"status-pending",confirmed:"status-accepted",rejected:"status-rejected"};
+    const data=bookings.data||[];
+    root.innerHTML=data.length?data.map(x=>`<div class="item"><div class="item-top"><strong>${new Date(x.start_at).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}</strong><span class="status-pill ${cls[x.status]||""}">${labels[x.status]||x.status}</span></div><p>${new Date(x.start_at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} – ${new Date(x.end_at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}${x.is_free_visit?'<span class="free-visit-pill">GRATIS-TERMIN</span>':""}</p><p>Haarschnitt: ${escapeHtml(x.haircut||"—")}</p>${x.note?`<p>${escapeHtml(x.note)}</p>`:""}${x.status==="rejected"?'<p class="fine">Diese abgelehnte Anfrage wird nach 14 Tagen ausgeblendet.</p>':""}</div>`).join(""):'<div class="empty">Du hast aktuell keine sichtbaren Termine.</div>';
+  }
+  async function loadAdmin(){const [r,h,c,dh,ov,p]=await Promise.all([db.from("bookings").select("*").order("start_at"),db.from("weekly_opening_windows").select("*").order("weekday"),db.from("date_blocks").select("*").order("start_at"),db.from("daily_opening_windows").select("*").order("work_date"),db.from("daily_schedule_overrides").select("*").order("work_date"),db.from("customer_profiles").select("*").order("created_at",{ascending:false})]);if(r.error||h.error||c.error||dh.error||ov.error||p.error){$("adminContent").innerHTML='<div class="notice error">Daten konnten nicht geladen werden. Bitte das SQL-Skript vollständig ausführen. '+escapeHtml((r.error||h.error||c.error||dh.error||ov.error||p.error).message)+'</div>';return;}window.adminData={requests:r.data.filter(x=>x.status==="pending"),appointments:r.data.filter(x=>x.status==="confirmed" && new Date(x.start_at)>=new Date()),hours:h.data,blocks:c.data.filter(x=>new Date(x.end_at)>new Date()),dailyHours:dh.data,dailyOverrides:ov.data,customers:p.data,all:r.data};renderAdminTab();}
+  function showCustomerDetails(userId){
+    const d=window.adminData||{},c=(d.customers||[]).find(x=>x.user_id===userId);if(!c)return;
+    const history=(d.all||[]).filter(x=>x.customer_id===userId).sort((a,b)=>new Date(b.start_at)-new Date(a.start_at));
+    $("customerDetailsTitle").textContent=`${c.first_name} ${c.last_name}`;
+    const labels={pending:"Ausstehend",confirmed:"Angenommen",rejected:"Abgelehnt",cancelled:"Storniert"};
+    $("customerDetailsContent").innerHTML=`<div class="customer-detail-grid"><div><span class="fine">Name</span><p><strong>${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</strong></p></div><div><span class="fine">Benutzername</span><p>@${escapeHtml(c.username||"unbekannt")}</p></div><div><span class="fine">Konto erstellt</span><p>${new Date(c.created_at).toLocaleDateString("de-DE")}</p></div><div><span class="fine">Buchungen</span><p>${history.length}</p></div></div>
+      ${loyaltyCardMarkup(c.loyalty_visits,true)}
+      <h3>Buchungshistorie</h3><div class="stack">${history.map(x=>`<div class="item">
+        <strong>${new Date(x.start_at).toLocaleDateString("de-DE")} · ${new Date(x.start_at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}${x.is_free_visit?'<span class="free-visit-pill">GRATIS</span>':""}</strong>
+        <p>${escapeHtml(x.haircut||"Haarschnitt")} · ${labels[x.status]||x.status}</p>
+        ${x.attended===true?'<p class="attendance-note">Anwesenheit bestätigt</p>':x.attended===false?'<p class="attendance-note">Als nicht erschienen eingetragen</p>':""}
+        ${x.note?`<p>${escapeHtml(x.note)}</p>`:""}
+        ${x.status==="confirmed"&&new Date(x.start_at)<=new Date()&&x.attended!==true?`<div class="actions"><button type="button" data-attendance="true" data-booking-id="${x.id}">${x.attended===false?"Doch da gewesen":"War da"}</button>${x.attended===false?"":`<button type="button" data-attendance="false" data-booking-id="${x.id}">Nicht da</button>`}</div>`:""}
+      </div>`).join("")||'<p class="fine">Noch keine Buchungen vorhanden.</p>'}</div>
+      <div class="actions"><button class="danger-button" type="button" id="deleteCustomerAdmin">Kundenkonto löschen</button></div>`;
+    $("customerDetailsContent").querySelectorAll("[data-attendance]").forEach(b=>b.onclick=()=>setAttendance(b.dataset.bookingId,b.dataset.attendance==="true",userId));
+    $("deleteCustomerAdmin").onclick=async()=>{if(!confirm(`Das Konto von ${c.first_name} ${c.last_name} wirklich löschen? Die Buchungen bleiben in der Admin-Terminübersicht erhalten.`))return;const {error}=await db.rpc("delete_customer_account",{p_user_id:userId});if(error){alert(error.message);return;}hideModal("customerDetailsModal");await loadAdmin();};
+    showModal("customerDetailsModal");
+  }
+  async function setAttendance(bookingId,attended,userId){
+    const {error}=await db.rpc("set_booking_attendance",{p_booking_id:bookingId,p_attended:attended});
+    if(error){alert(error.message);return;}
+    await loadAdmin();
+    showCustomerDetails(userId);
+  }
+  function renderAdminTab(){
+    const d=window.adminData||{requests:[],appointments:[],hours:[],blocks:[],all:[]},root=$("adminContent");
+    if(adminTab==="requests"||adminTab==="appointments"){let list=[...(adminTab==="requests"?d.requests:d.appointments)];root.innerHTML=`<h3>${adminTab==="requests"?"Offene Anfragen":"Angenommene, bevorstehende Termine"}</h3><div class="sortbar"><label for="requestSort">Sortieren nach</label><select id="requestSort"><option value="dateAsc">Termin: frühester zuerst</option><option value="dateDesc">Termin: spätester zuerst</option><option value="first">Vorname A–Z</option><option value="last">Nachname A–Z</option><option value="created">Eingangsdatum: neueste zuerst</option></select></div><div class="stack" id="bookingList">${list.length?list.map(x=>`<div class="item"><div class="item-top"><strong>${escapeHtml(x.first_name)} ${escapeHtml(x.last_name)}</strong><span>${new Date(x.start_at).toLocaleDateString("de-DE")} · ${{pending:"Ausstehend",confirmed:"Angenommen",rejected:"Abgelehnt",cancelled:"Storniert"}[x.status]||x.status}${x.is_free_visit?' <span class="free-visit-pill">GRATIS</span>':""}</span></div><p>${new Date(x.start_at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} – ${new Date(x.end_at).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})} · ${escapeHtml(x.phone||"")} · ${x.customer_username?"@"+escapeHtml(x.customer_username):escapeHtml(x.email||"")}</p><p>Haarschnitt: ${escapeHtml(x.haircut||"Nicht angegeben")}</p>${x.note?`<p>Notiz: ${escapeHtml(x.note)}</p>`:""}<div class="actions">${adminTab==="requests"?`<button class="accept" data-action="accept" data-id="${x.id}">Annehmen</button><button class="reject" data-action="reject" data-id="${x.id}">Ablehnen</button>`:`${x.status==="confirmed"?`<button class="reject" data-action="cancel" data-id="${x.id}">Termin absagen</button>`:""}`}</div></div>`).join(""):'<div class="empty">Hier gibt es aktuell nichts.</div>'}</div>`;const sortSelect=$("requestSort");sortSelect.onchange=()=>{const mode=sortSelect.value;list.sort((a,b)=>mode==="first"?a.first_name.localeCompare(b.first_name,"de"):mode==="last"?a.last_name.localeCompare(b.last_name,"de"):mode==="dateDesc"?new Date(b.start_at)-new Date(a.start_at):mode==="created"?new Date(b.created_at)-new Date(a.created_at):new Date(a.start_at)-new Date(b.start_at));const temp=window.adminData;if(adminTab==="requests")temp.requests=list;else temp.appointments=list;renderAdminTab();$("requestSort").value=mode;};root.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>changeStatus(b.dataset.id,b.dataset.action));}
+    if(adminTab==="customers"){
+      const customers=d.customers||[];
+      root.innerHTML=`<h3>Kunden und Buchungshistorie</h3><div class="field customer-search"><label for="customerSearch">Kundenname suchen</label><input id="customerSearch" type="search" placeholder="Vor- oder Nachname eingeben"></div><div class="stack" id="customerList">${customers.length?customers.map(c=>{const history=d.all.filter(x=>x.customer_id===c.user_id);return `<div class="item customer-row" data-customer-name="${escapeHtml((c.first_name+" "+c.last_name).toLowerCase())}"><div class="item-top"><div><span class="customer-name">${escapeHtml(c.first_name)} ${escapeHtml(c.last_name)}</span><span class="customer-username">@${escapeHtml(c.username||"unbekannt")}</span></div><div class="actions"><button type="button" data-customer-details="${c.user_id}">Kundendetails</button></div></div></div>`}).join(""):'<div class="empty">Noch keine Kundenkonten registriert.</div>'}</div>`;
+      $("customerSearch").oninput=()=>{const q=$("customerSearch").value.trim().toLowerCase();root.querySelectorAll(".customer-row").forEach(row=>row.classList.toggle("hidden",!row.dataset.customerName.includes(q)));};
+      root.querySelectorAll("[data-customer-details]").forEach(b=>b.onclick=()=>showCustomerDetails(b.dataset.customerDetails));
+    }
+    if(adminTab==="weekplan"){
+      const base=new Date(planSelected);
+      const weekStart=planMode==="day"?base:addDays(base,-((base.getDay()+6)%7));
+      const days=planMode==="day"?[base]:Array.from({length:7},(_,i)=>addDays(weekStart,i));
+      const events=d.all.filter(x=>["pending","confirmed"].includes(x.status));
+      const blockRows=d.blocks||[];
+      const time=(date)=>date.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+      const dayWindows=(day)=>{const date=fmt(day),over=d.dailyOverrides.some(x=>x.work_date===date);return over?d.dailyHours.filter(x=>x.work_date===date):d.hours.filter(x=>x.weekday===day.getDay());};
+      const dayMarkup=(day)=>{
+        const date=fmt(day),startOf=new Date(day);startOf.setHours(0,0,0,0);const endOf=addDays(startOf,1);
+        const appts=events.filter(x=>fmt(new Date(x.start_at))===date).map(x=>({start:new Date(x.start_at),end:new Date(x.end_at),kind:x.is_free_visit?"free-appointment":(x.status==="confirmed"?"appointment":"pending"),title:x.status==="confirmed"?`${x.first_name} ${x.last_name}`:`Anfrage: ${x.first_name} ${x.last_name}`,detail:(x.is_free_visit?"GRATIS-TERMIN · ":"")+(x.haircut||"Haarschnitt nicht angegeben")}));
+        const blocked=blockRows.filter(x=>new Date(x.start_at)<endOf&&new Date(x.end_at)>startOf).map(x=>({start:new Date(Math.max(new Date(x.start_at),startOf)),end:new Date(Math.min(new Date(x.end_at),endOf)),kind:"block",title:x.all_day?"Urlaub / ganztägig gesperrt":"Sperrzeit",detail:x.reason||"Nicht verfügbar"}));
+        const windows=dayWindows(day).map(w=>{const [h,m]=w.open_time.split(":").map(Number),[eh,em]=w.close_time.split(":").map(Number),a=new Date(day),b=new Date(day);a.setHours(h,m,0,0);b.setHours(eh,em,0,0);return {start:a,end:b};});
+        const segments=[...appts,...blocked];
+        windows.forEach(w=>{let cursor=new Date(w.start);const occupied=segments.filter(x=>x.start<w.end&&x.end>w.start).sort((a,b)=>a.start-b.start);occupied.forEach(x=>{if(x.start>cursor)segments.push({start:new Date(cursor),end:new Date(x.start),kind:"free",title:"Freie Termine",detail:"Noch kein Termin eingetragen"});if(x.end>cursor)cursor=new Date(x.end);});if(cursor<w.end)segments.push({start:cursor,end:w.end,kind:"free",title:"Freie Termine",detail:"Noch kein Termin eingetragen"});});
+        // Geschlossene Zeiträume werden ebenfalls explizit angezeigt, inklusive 00:00 bis zum ersten Zeitfenster.
+        const sorted=segments.filter(x=>x.end>x.start).sort((a,b)=>a.start-b.start);const full=[];let cursor=new Date(startOf);for(const x of sorted){if(x.start>cursor)full.push({start:new Date(cursor),end:new Date(x.start),kind:"closed",title:"Geschlossen",detail:"Außerhalb der Öffnungszeiten"});full.push(x);if(x.end>cursor)cursor=new Date(x.end);}if(cursor<endOf)full.push({start:cursor,end:endOf,kind:"closed",title:"Geschlossen",detail:"Außerhalb der Öffnungszeiten"});
+        return `<div class="week-day"><div class="week-cell week-head">${day.toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})}</div>${full.map(x=>`<div class="week-event ${x.kind==="free-appointment"?"free-appointment-event":x.kind==="appointment"?"appointment-event":x.kind==="pending"?"pending-event":x.kind==="free"?"free-event":x.kind==="block"?"block-event":x.kind==="closed"?"closed-event":""}"><strong>${time(x.start)}–${time(x.end)} · ${escapeHtml(x.title)}</strong><small>${escapeHtml(x.detail)}</small></div>`).join("")||'<div class="week-event closed-event">Keine Termine und keine Öffnungszeiten hinterlegt</div>'}</div>`;
+      };
+      root.innerHTML=`<h3>Terminübersicht</h3><div class="sortbar"><label for="planDate">Datum <input type="date" id="planDate" value="${fmt(planSelected)}"></label><button class="ghost" id="planToday">Heute</button><button class="ghost" id="planPrev">‹ Zurück</button><strong>${planMode==="day"?base.toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}):`${weekStart.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})} – ${addDays(weekStart,6).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})}`}</strong><button class="ghost" id="planNext">Weiter ›</button><button class="ghost" id="planWeek" aria-pressed="${planMode==="week"}">Woche</button><button class="ghost" id="planDay" aria-pressed="${planMode==="day"}">Tag</button></div><div class="week-planner"><div class="week-grid ${planMode==="day"?"one-day":""}">${days.map(dayMarkup).join("")}</div></div>`;
+      $("planDate").onchange=()=>{if($("planDate").value){planSelected=parseDate($("planDate").value);planOffset=0;renderAdminTab();}};
+      $("planToday").onclick=()=>{planSelected=new Date();planSelected.setHours(0,0,0,0);planOffset=0;renderAdminTab();};
+      $("planPrev").onclick=()=>{planSelected=addDays(planSelected,planMode==="day"?-1:-7);renderAdminTab();};
+      $("planNext").onclick=()=>{planSelected=addDays(planSelected,planMode==="day"?1:7);renderAdminTab();};
+      $("planWeek").onclick=()=>{planMode="week";planOffset=0;renderAdminTab();};$("planDay").onclick=()=>{planMode="day";renderAdminTab();};
+    }
+    if(adminTab==="hours"){root.innerHTML=`<h3>Öffnungszeiten festlegen</h3><p class="fine">Wähle ein Datum und füge beliebig viele Zeitfenster hinzu. Du kannst die Zeiten zusätzlich jede Woche am gleichen Wochentag wiederholen lassen. Die Wiederholung gilt bis du sie für diesen Wochentag deaktivierst.</p><div class="field"><label>Datum *</label><input type="date" id="scheduleDate" value="${scheduleDateValue}"><button class="ghost" type="button" id="scheduleToday">Heute</button></div><div id="windowRows" class="stack"></div><div class="actions"><button class="ghost" id="addWindow" type="button">+ Zeitfenster hinzufügen</button></div><div class="field"><label><input type="checkbox" id="repeatWeekly"> Jede Woche am gleichen Wochentag wiederholen (bis deaktiviert)</label></div><button class="primary" id="saveSchedule">Zeiten speichern</button><div id="scheduleMessage"></div><h3 style="margin-top:26px">Aktuelle Wochenregeln</h3><div class="stack">${[1,2,3,4,5,6,0].map(day=>{const rows=d.hours.filter(x=>x.weekday===day);return `<div class="item"><strong>${["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][day]}</strong><p>${rows.length?rows.map(x=>x.open_time.slice(0,5)+"–"+x.close_time.slice(0,5)).join(" · "):"Geschlossen"}</p></div>`}).join("")}</div>`;
+      const addRow=(a,b)=>{const row=document.createElement("div");row.className="item window-row";row.innerHTML=`<div class="form-grid"><div class="field"><label>Von</label><input type="time" step="900" class="window-start" value="${a}"></div><div class="field"><label>Bis</label><input type="time" step="900" class="window-end" value="${b}"></div></div><button class="ghost remove-window" type="button">Zeitfenster entfernen</button>`;$("windowRows").append(row);row.querySelector(".remove-window").onclick=()=>row.remove();};
+      const populate=()=>{const date=$("scheduleDate").value,weekday=parseDate(date).getDay(),override=d.dailyOverrides.some(x=>x.work_date===date),rows=override?d.dailyHours.filter(x=>x.work_date===date):d.hours.filter(x=>x.weekday===weekday);$("windowRows").innerHTML="";rows.forEach(x=>addRow(x.open_time.slice(0,5),x.close_time.slice(0,5)));$("repeatWeekly").checked=d.hours.some(x=>x.weekday===weekday);};
+      populate();$("scheduleToday").onclick=()=>{$("scheduleDate").value=fmt(new Date());scheduleDateValue=$("scheduleDate").value;populate();};$("scheduleDate").onchange=()=>{scheduleDateValue=$("scheduleDate").value;populate();};$("addWindow").onclick=()=>addRow("09:00","18:00");$("saveSchedule").onclick=saveSchedule;}
+    if(adminTab==="blocks"){root.innerHTML=`<h3>Sperrzeit oder Urlaub eintragen</h3><div class="form-grid"><div class="field"><label>Beginn *</label><input id="blockStart" type="datetime-local"></div><div class="field"><label>Ende *</label><input id="blockEnd" type="datetime-local"></div><div class="field full"><label><input id="blockAllDay" type="checkbox"> Ganztägig (z. B. Urlaub)</label></div><div class="field full"><label>Grund (optional)</label><input id="blockReason" maxlength="120" placeholder="z. B. Urlaub"></div></div><button class="primary" id="addBlock">Zeitraum sperren</button><h3 style="margin-top:28px">Eingetragene Sperrzeiten</h3><div class="stack">${d.blocks.map(x=>`<div class="item"><strong>${escapeHtml(x.reason||"Nicht verfügbar")}</strong><p>${new Date(x.start_at).toLocaleString("de-DE")} – ${new Date(x.end_at).toLocaleString("de-DE")}</p><div class="actions"><button class="reject" data-delete-block="${x.id}">Entfernen</button></div></div>`).join("")||'<div class="empty">Keine Sperrzeiten eingetragen.</div>'}</div>`;$("addBlock").onclick=addBlock;root.querySelectorAll("[data-delete-block]").forEach(b=>b.onclick=()=>deleteBlock(b.dataset.deleteBlock));}
+
+  }
+  async function changeStatus(id,action){const status=action==="accept"?"confirmed":action==="reject"?"rejected":"cancelled";const {error}=await db.from("bookings").update({status}).eq("id",id);if(error){alert(error.message);return;}await loadAdmin();await loadPublic();}
+  async function saveSchedule(){const date=$("scheduleDate").value;if(!date){msg("scheduleMessage","Bitte ein Datum auswählen.","error");return;}const rows=[...document.querySelectorAll(".window-row")].map(r=>({open_time:r.querySelector(".window-start").value,close_time:r.querySelector(".window-end").value}));if(rows.some(x=>!x.open_time||!x.close_time||x.open_time>=x.close_time)){msg("scheduleMessage","Bitte prüfe Start- und Endzeiten.","error");return;}rows.sort((a,b)=>a.open_time.localeCompare(b.open_time));for(let i=1;i<rows.length;i++){if(rows[i].open_time<rows[i-1].close_time){msg("scheduleMessage","Die Zeitfenster dürfen sich nicht überschneiden.","error");return;}}const weekday=parseDate(date).getDay();const {error:markerErr}=await db.from("daily_schedule_overrides").upsert({work_date:date},{onConflict:"work_date"});if(markerErr){msg("scheduleMessage",markerErr.message,"error");return;}const {error:delErr}=await db.from("daily_opening_windows").delete().eq("work_date",date);if(delErr){msg("scheduleMessage",delErr.message,"error");return;}if(rows.length){const {error}=await db.from("daily_opening_windows").insert(rows.map(x=>({...x,work_date:date})));if(error){msg("scheduleMessage",error.message,"error");return;}}if($("repeatWeekly").checked){const {error:delWeek}=await db.from("weekly_opening_windows").delete().eq("weekday",weekday);if(delWeek){msg("scheduleMessage",delWeek.message,"error");return;}if(rows.length){const {error}=await db.from("weekly_opening_windows").insert(rows.map(x=>({...x,weekday})));if(error){msg("scheduleMessage",error.message,"error");return;}}}else{const {error:delWeek}=await db.from("weekly_opening_windows").delete().eq("weekday",weekday);if(delWeek){msg("scheduleMessage",delWeek.message,"error");return;}}scheduleDateValue=date;await loadAdmin();await loadPublic();msg("scheduleMessage","Öffnungszeiten gespeichert.","success");}
+  async function addBlock(){let start=$("blockStart").value,end=$("blockEnd").value;const allDay=$("blockAllDay").checked;if(!start||!end||new Date(end)<=new Date(start)){alert("Bitte einen gültigen Zeitraum auswählen.");return;}if(allDay){const startDate=start.slice(0,10),endDate=end.slice(0,10);const a=new Date(startDate+"T00:00:00"),b=new Date(endDate+"T00:00:00");b.setDate(b.getDate()+1);start=a.toISOString();end=b.toISOString();}else{start=new Date(start).toISOString();end=new Date(end).toISOString();}const conflicting=(window.adminData?.appointments||[]).filter(x=>new Date(x.start_at)<new Date(end)&&new Date(x.end_at)>new Date(start));if(conflicting.length){const names=conflicting.map(x=>`${x.first_name} ${x.last_name} (${new Date(x.start_at).toLocaleString("de-DE")})`).join("\n");if(!confirm(`Achtung: In diesem Zeitraum gibt es bereits ${conflicting.length} bestätigte(n) Termin(e):\n\n${names}\n\nWenn du fortfährst, musst du diese Termine separat absagen. Sperrzeit trotzdem eintragen?`))return;}const {error}=await db.from("date_blocks").insert({start_at:start,end_at:end,all_day:allDay,reason:$("blockReason").value.trim()||(allDay?"Urlaub":"Nicht verfügbar")});if(error)alert(error.message);else{await loadAdmin();await loadPublic();}}
+  async function deleteBlock(id){const {error}=await db.from("date_blocks").delete().eq("id",id);if(error)alert(error.message);else{await loadAdmin();await loadPublic();}}
+
+  if(configured&&db){db.auth.getSession().then(async({data})=>{if(data.session){currentUser=data.session.user;try{await routeAuthenticated();}catch(err){console.error(err);}}});db.auth.onAuthStateChange((_event,session)=>{if(!session&&currentUser){currentUser=null;customerProfile=null;$("adminPage").classList.remove("show");$("customerArea").classList.add("hidden");$("publicPage").classList.remove("hidden");$("adminOpen").classList.remove("hidden");$("accountOpen").classList.remove("hidden");$("myBookingsOpen").classList.add("hidden");}});}
+  loadPublic();
+  if(!configured){const n=document.createElement("div");n.className="notice";n.style.marginTop="20px";n.textContent="Vorschau-Modus: Die Oberfläche ist sichtbar. Für echte Buchungen müssen zuerst die Supabase-Zugangsdaten in der Datei eingetragen und das SQL-Skript ausgeführt werden.";$("publicPage").append(n);}
+})();
+</script>
+</body>
+</html>
